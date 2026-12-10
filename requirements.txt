@@ -9,3 +9,4 @@ redis==8.1.0
 django-storages[s3]==1.14.6
 boto3==1.43.125
 sentry-sdk==2.74.0
+segno==1.6.6

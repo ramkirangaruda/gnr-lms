@@ -143,21 +143,44 @@ class EnrollForm(StyledMixin, forms.Form):
 
 
 class CertificateForm(StyledMixin, forms.ModelForm):
-    usernames = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}),
-                                help_text="One or more student usernames (spaces, commas or new lines)")
+    usernames = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), required=False,
+                                help_text="Student usernames (spaces, commas or new lines)")
+    names = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), required=False,
+                            label="Or names of people without an account",
+                            help_text="One full name per line, exactly as it should be printed, e.g. M. Sai Krishanth")
 
     class Meta:
         model = Certificate
-        fields = ["course", "title", "achievement", "grade", "issued_on"]
+        fields = ["course", "course_name", "title", "achievement", "grade", "issued_on"]
         widgets = {"issued_on": forms.DateInput(attrs={"type": "date"})}
+        labels = {"course_name": "Or course name (if the course is not on the LMS)"}
 
     def clean_usernames(self):
-        names = {n for n in self.cleaned_data["usernames"].replace(",", " ").split() if n}
+        names = parse_usernames(self.cleaned_data["usernames"])
         students = list(User.objects.filter(username__in=names, role=User.Role.STUDENT))
         missing = names - {s.username for s in students}
         if missing:
             raise forms.ValidationError(f"Unknown student usernames: {', '.join(sorted(missing))}")
         return students
+
+    def clean_names(self):
+        seen, out = set(), []
+        for line in (self.cleaned_data["names"] or "").splitlines():
+            n = " ".join(line.split())
+            if n and n.lower() not in seen:
+                if len(n) > 150:
+                    raise forms.ValidationError(f"Name too long: {n[:40]}…")
+                seen.add(n.lower())
+                out.append(n)
+        return out
+
+    def clean(self):
+        d = super().clean()
+        if not self.errors and not d.get("usernames") and not d.get("names"):
+            raise forms.ValidationError("Enter at least one student username or name.")
+        if not d.get("course") and not (d.get("course_name") or "").strip() and not (d.get("achievement") or "").strip():
+            raise forms.ValidationError("Pick a course, type a course name, or describe the achievement.")
+        return d
 
 
 def parse_usernames(text):

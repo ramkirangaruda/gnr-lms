@@ -86,8 +86,11 @@ with transaction.atomic():
         DoubtReply.objects.bulk_create([DoubtReply(doubt=d, author=random.choice(insts), body="Check the wiring.")
                                         for d in Doubt.objects.all()[:300]])
         Doubt.objects.filter(pk__in=Doubt.objects.all()[:300].values("pk")).update(has_staff_reply=True)
+        year = timezone.localdate().year  # numbers are assigned up front: bulk_create skips Certificate.save()
+        first = int(Certificate.next_number(year).rsplit("-", 1)[1])
         Certificate.objects.bulk_create([Certificate(student=s, course=courses[i % 10], issued_by=owner,
-                                                     achievement="completed the QA course") for i, s in enumerate(students[:300])])
+                                                     achievement="completed the QA course",
+                                                     number=f"GNR-{year}-{first + i:04d}") for i, s in enumerate(students[:300])])
         Newsletter.objects.bulk_create([Newsletter(title=f"QA Newsletter {n}", summary="Monthly update", body="News")
                                         for n in range(15)])
         Competition.objects.bulk_create([Competition(title=f"QA RoboRace {n}", description="Line follower race",
