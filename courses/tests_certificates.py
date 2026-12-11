@@ -74,11 +74,15 @@ class CertificateNumberTests(TestCase):
         self.assertContains(r, "GNR-2026-0099")
         r = self.client.get("/verify/")
         self.assertContains(r, "Verify my certificate")
+        self.assertContains(r, 'id="qr-start"')  # scan with camera / upload photo
+        self.assertContains(r, "verify-scan")
+        self.assertContains(r, "jsQR.min.js")
         self.assertNotContains(r, "Certificate not found")
         self.assertContains(self.client.get("/verify/?number=<script>"), "Certificate not found")
         # the public home page offers the lookup at the top, without logging in
         home = self.client.get("/").content.decode()
         self.assertIn('action="/verify/"', home)
+        self.assertIn('href="/verify/#scan"', home)
         self.assertLess(home.index("Verify my certificate"), home.index("hero-dark"))
 
     def test_staff_form_issues_by_name_and_page_shows_number_and_qr(self):

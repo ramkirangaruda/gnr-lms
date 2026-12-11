@@ -7,8 +7,9 @@
    <div class="small verify-bar-sub">Scan the QR code on your GNR certificate, or type its number to see the official details.</div></div></div>
   <form method="get" action="{% url 'certificate_verify_lookup' %}" class="d-flex gap-2 verify-bar-form" role="search">
    <label for="home-cert-number" class="visually-hidden">Certificate number</label>
-   <input id="home-cert-number" class="form-control" name="number" placeholder="e.g. GNR-2026-0001" maxlength="30" required autocomplete="off">
+   <input id="home-cert-number" class="form-control" name="number" placeholder="GNR-2026-0001" maxlength="30" required autocomplete="off">
    <button class="btn btn-light fw-semibold text-nowrap"><i class="bi bi-search"></i> Verify</button>
+   <a class="btn btn-outline-light fw-semibold text-nowrap" href="{% url 'certificate_verify_lookup' %}#scan" title="Scan the QR code with your camera"><i class="bi bi-qr-code-scan"></i> Scan QR</a>
   </form>
  </div>
 </section>
