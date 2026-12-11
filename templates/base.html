@@ -55,6 +55,7 @@
        <li><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="dropdown-item"><i class="bi bi-box-arrow-right"></i> Log out</button></form></li>
       </ul></li>
     {% else %}
+     <li class="nav-item"><a class="nav-link" href="{% url 'certificate_verify_lookup' %}"><i class="bi bi-patch-check"></i> Verify certificate</a></li>
      <li class="nav-item"><a class="btn btn-primary btn-sm px-3 btn-glow" href="{% url 'login' %}">Log in</a></li>
     {% endif %}
    </ul>

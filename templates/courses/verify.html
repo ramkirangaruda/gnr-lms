@@ -1,7 +1,7 @@
-{% extends "base.html" %}{% block title %}Verify certificate{% endblock %}
+{% extends "base.html" %}{% block title %}Verify my certificate{% endblock %}
 {% block content %}<div class="row justify-content-center"><div class="col-md-7 col-lg-6"><div class="card p-4 p-md-5 text-center">
 {% if c %}<i class="bi bi-patch-check-fill display-3 text-success"></i><h3 class="mt-2">Genuine certificate</h3>
-<p class="text-muted mb-3">Issued by GNR Robotics</p>
+<p class="text-muted mb-3">Issued by GNR Robotics. Check that these details match the printed certificate.</p>
 <table class="table text-start mb-4"><tbody>
  <tr><th scope="row">Certificate No.</th><td>{{ c.number }}</td></tr>
  <tr><th scope="row">Awarded to</th><td><b>{{ c.recipient_name }}</b></td></tr>
@@ -13,7 +13,7 @@
 </tbody></table>
 {% elif searched %}<i class="bi bi-x-octagon-fill display-3 text-danger"></i><h3 class="mt-2">Certificate not found</h3>
 <p class="text-muted">{% if searched != "link" %}No certificate with number <b>{{ searched }}</b>. {% endif %}Check the number printed on the certificate. A certificate that has been revoked will not be found.</p>
-{% else %}<i class="bi bi-award display-3" style="color:var(--red)"></i><h3 class="mt-2">Verify a GNR certificate</h3>
+{% else %}<i class="bi bi-award display-3" style="color:var(--red)"></i><h3 class="mt-2">Verify my certificate</h3>
 <p class="text-muted">Enter the certificate number printed on the certificate, for example GNR-2026-0001.</p>{% endif %}
 <form method="get" action="{% url 'certificate_verify_lookup' %}" class="d-flex gap-2 mt-2" role="search">
  <label for="cert-number" class="visually-hidden">Certificate number</label>

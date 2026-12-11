@@ -112,6 +112,8 @@ a{text-underline-offset:3px}
 .stat.card-dark .stat-num{color:#fff}
 
 /* hero */
+.verify-bar{background:var(--red);color:#fff}.verify-bar-sub{color:rgba(255,255,255,.85)}
+.verify-bar-form{flex:1 1 320px;max-width:460px}.verify-bar-form .form-control{border:0}
 .hero-dark{position:relative;overflow:hidden;background:radial-gradient(1200px 500px at 85% -10%,rgba(var(--red-rgb),.35),transparent 60%),radial-gradient(800px 400px at -10% 110%,rgba(var(--red-rgb),.18),transparent 60%),var(--ink);color:#fff}
 .hero-dark .rb-bg{position:absolute;inset:0;opacity:0;transition:opacity 1.6s ease}
 .hero-dark .rb-bg.is-live{opacity:.9}
