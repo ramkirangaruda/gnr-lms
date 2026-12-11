@@ -32,5 +32,6 @@ admin.site.register([Quiz, Enrollment, QuizAttempt, Doubt, DoubtReply])
 
 @admin.register(Certificate)
 class CertificateAdmin(admin.ModelAdmin):
-    list_display = ("student", "title", "course", "issued_on", "issued_by")
-    search_fields = ("student__username", "title")
+    list_display = ("number", "recipient_name", "title", "course", "course_name", "issued_on", "issued_by")
+    search_fields = ("number", "student__username", "student__first_name", "student_name", "title", "course_name")
+    readonly_fields = ("number", "code")

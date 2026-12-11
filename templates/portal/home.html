@@ -1,5 +1,17 @@
 {% extends "base.html" %}{% load static %}{% block title %}Home{% endblock %}{% block main_class %}{% endblock %}{% block msg_class %}container pt-3{% endblock %}
 {% block content %}
+<section class="verify-bar" aria-labelledby="verify-bar-title">
+ <div class="container py-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+  <div class="d-flex align-items-center gap-3"><i class="bi bi-patch-check-fill fs-2" aria-hidden="true"></i>
+   <div><h2 id="verify-bar-title" class="h5 mb-0">Verify my certificate</h2>
+   <div class="small verify-bar-sub">Scan the QR code on your GNR certificate, or type its number to see the official details.</div></div></div>
+  <form method="get" action="{% url 'certificate_verify_lookup' %}" class="d-flex gap-2 verify-bar-form" role="search">
+   <label for="home-cert-number" class="visually-hidden">Certificate number</label>
+   <input id="home-cert-number" class="form-control" name="number" placeholder="e.g. GNR-2026-0001" maxlength="30" required autocomplete="off">
+   <button class="btn btn-light fw-semibold text-nowrap"><i class="bi bi-search"></i> Verify</button>
+  </form>
+ </div>
+</section>
 <section class="hero-dark">
  <div class="rb-bg" data-rb="threads"></div>
  <div class="container hero-inner py-5">

@@ -112,6 +112,8 @@ a{text-underline-offset:3px}
 .stat.card-dark .stat-num{color:#fff}
 
 /* hero */
+.verify-bar{background:var(--red);color:#fff}.verify-bar-sub{color:rgba(255,255,255,.85)}
+.verify-bar-form{flex:1 1 320px;max-width:460px}.verify-bar-form .form-control{border:0}
 .hero-dark{position:relative;overflow:hidden;background:radial-gradient(1200px 500px at 85% -10%,rgba(var(--red-rgb),.35),transparent 60%),radial-gradient(800px 400px at -10% 110%,rgba(var(--red-rgb),.18),transparent 60%),var(--ink);color:#fff}
 .hero-dark .rb-bg{position:absolute;inset:0;opacity:0;transition:opacity 1.6s ease}
 .hero-dark .rb-bg.is-live{opacity:.9}
@@ -213,6 +215,8 @@ a{text-underline-offset:3px}
 .cert{background:#fff;border:14px solid var(--ink);outline:3px solid var(--red);outline-offset:-24px;padding:3.5rem 3rem;text-align:center;max-width:1000px;margin:auto;aspect-ratio:1.414/1;display:flex;flex-direction:column;justify-content:center;font-family:Georgia,serif}
 .cert-logo{width:130px;height:130px;margin:0 auto .5rem;display:block}
 .cert-brand{color:var(--red);font-size:1.1rem;letter-spacing:.3em;font-weight:700}
+.cert{position:relative}.cert-no{position:absolute;top:2.4rem;right:2.6rem;font-family:system-ui,sans-serif;font-size:.85rem;color:var(--ink);letter-spacing:.04em}.cert-no b{color:var(--red)}
+.cert-sign{min-width:180px}.cert-verify{text-align:center;font-family:system-ui,sans-serif}.cert-qr svg{display:block;margin:0 auto}
 .cert h1{font-size:2.6rem;color:var(--ink);letter-spacing:.05em;font-family:Georgia,serif}.cert .name{font-size:2.4rem;font-style:italic;border-bottom:2px solid var(--red);display:inline-block;padding:0 2rem}
 
 /* footer */
@@ -243,7 +247,7 @@ a{text-underline-offset:3px}
 .alert{animation:fadeUp .4s var(--ease) both}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
-@media print{nav,footer,.no-print{display:none!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:#fff}main{padding:0!important}main.container{max-width:none;padding:0!important}.cert{box-shadow:none;width:min(100%,270mm);max-width:none;margin:0 auto;padding:2.5rem 3rem;break-inside:avoid}.cert-logo{width:120px;height:120px}@page{size:A4 landscape;margin:8mm}}
+@media print{nav,footer,.no-print{display:none!important}.cert.shadow{box-shadow:none!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:#fff}main{padding:0!important}main.container{max-width:none;padding:0!important}.cert{box-shadow:none;width:min(100%,270mm);max-width:none;margin:0 auto;padding:2.5rem 3rem;break-inside:avoid}.cert-logo{width:120px;height:120px}@page{size:A4 landscape;margin:8mm}}
 
 /* WCAG AA contrast for status text on light card backgrounds */
 .text-success{color:#067647!important}

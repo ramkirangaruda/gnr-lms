@@ -16,7 +16,7 @@ from . import bunny
 from .doubts import visible_doubts
 from .forms import CertificateForm, CourseForm, EnrollForm, LessonForm, QuestionForm, QuizForm, parse_usernames
 from .models import (Certificate, Choice, Course, Enrollment, Lesson, LessonProgress, Question,
-                     Quiz, QuizAttempt, QuizStart)
+                     Quiz, QuizAttempt, QuizStart, normalize_cert_number)
 
 
 # ---------- helpers ----------
@@ -503,7 +503,8 @@ def certificate_list(request):
         qs = qs.filter(student__school_id=u.school_id)
     q = request.GET.get("q", "").strip()
     if q:
-        qs = qs.filter(Q(student__username__icontains=q) | Q(student__first_name__icontains=q) | Q(title__icontains=q))
+        qs = qs.filter(Q(student__username__icontains=q) | Q(student__first_name__icontains=q) | Q(title__icontains=q)
+                       | Q(student_name__icontains=q) | Q(number__icontains=q) | Q(course_name__icontains=q))
     return render(request, "courses/certificate_list.html", {"page": Paginator(qs, 50).get_page(request.GET.get("page")), "q": q})
 
 
@@ -522,10 +523,15 @@ def certificate_issue(request):
     form = CertificateForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
-        certs = [Certificate(student=s, course=d["course"], title=d["title"], achievement=d["achievement"],
-                             grade=d["grade"], issued_on=d["issued_on"], issued_by=request.user) for s in d["usernames"]]
-        Certificate.objects.bulk_create(certs)
-        messages.success(request, f"Issued {len(certs)} certificate(s).")
+        common = dict(course=d["course"], course_name=d["course_name"], title=d["title"], achievement=d["achievement"],
+                      grade=d["grade"], issued_on=d["issued_on"], issued_by=request.user)
+        certs = [Certificate(student=s, **common) for s in d["usernames"]]
+        certs += [Certificate(student_name=n, **common) for n in d["names"]]
+        with transaction.atomic():
+            for cert in certs:  # one by one (not bulk_create) so each gets the next certificate number
+                cert.save()
+        nums = ", ".join(c.number for c in certs[:5]) + (" …" if len(certs) > 5 else "")
+        messages.success(request, f"Issued {len(certs)} certificate(s): {nums}")
         return redirect("certificate_list")
     return render(request, "courses/certificate_issue.html", {"form": form, "courses": Course.objects.all()})
 
@@ -533,9 +539,10 @@ def certificate_issue(request):
 @login_required
 def certificate_view(request, code):
     cert = get_object_or_404(Certificate.objects.select_related("student", "course", "issued_by", "student__school"), code=code)
-    if not (can_view_student(request.user, cert.student)):
-        raise PermissionDenied
     u = request.user
+    # Certificates issued by name (no student account) are only visible to owners/instructors.
+    if not (can_view_student(u, cert.student) if cert.student_id else u.is_staff_member):
+        raise PermissionDenied
     # Owners can revoke anything; instructors only certificates they issued or for courses they teach.
     can_revoke = u.is_owner or (u.is_instructor and (cert.issued_by_id == u.id or (cert.course and cert.course.can_manage(u))))
     if request.method == "POST" and "revoke" in request.POST:
@@ -545,10 +552,26 @@ def certificate_view(request, code):
         messages.success(request, "Certificate revoked.")
         return redirect("certificate_list")
     return render(request, "courses/certificate.html", {"c": cert, "can_revoke": can_revoke,
-                                                        "verify_url": request.build_absolute_uri(f"/verify/{cert.code}/")})
+                                                        "verify_url": request.build_absolute_uri(f"/verify/{cert.number}/")})
+
+
+def _verify(request, cert, searched=""):
+    return render(request, "courses/verify.html", {"c": cert, "searched": searched})
 
 
 def certificate_verify(request, code):
     """Public page anyone (parents, schools) can use to check a certificate is genuine."""
-    cert = Certificate.objects.select_related("student", "course").filter(code=code).first()
-    return render(request, "courses/verify.html", {"c": cert})
+    return _verify(request, Certificate.objects.select_related("student", "course").filter(code=code).first(), "link")
+
+
+def certificate_verify_number(request, number):
+    num = normalize_cert_number(number)
+    return _verify(request, Certificate.objects.select_related("student", "course").filter(number=num).first(), num)
+
+
+def certificate_verify_lookup(request):
+    """Public form: type the certificate number printed on the certificate."""
+    num = normalize_cert_number(request.GET.get("number", ""))[:20]
+    if not num:
+        return _verify(request, None)
+    return _verify(request, Certificate.objects.select_related("student", "course").filter(number=num).first(), num)

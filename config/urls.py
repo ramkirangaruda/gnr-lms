@@ -76,7 +76,9 @@ urlpatterns = [
     path("certificates/", c.certificate_list, name="certificate_list"),
     path("certificates/issue/", c.certificate_issue, name="certificate_issue"),
     path("certificates/<uuid:code>/", c.certificate_view, name="certificate_view"),
+    path("verify/", c.certificate_verify_lookup, name="certificate_verify_lookup"),
     path("verify/<uuid:code>/", c.certificate_verify, name="certificate_verify"),
+    path("verify/<str:number>/", c.certificate_verify_number, name="certificate_verify_number"),
 
     # portal content
     path("newsletters/", p.newsletter_list, name="newsletter_list"),

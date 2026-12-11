@@ -264,10 +264,23 @@ class DoubtReply(models.Model):
         ordering = ["created_at"]
 
 
+CERT_NUMBER_RE = re.compile(r"^GNR-(\d{4})-(\d{4,})$")
+
+
+def normalize_cert_number(value):
+    """'  gnr-2026-0001 ' -> 'GNR-2026-0001' (what people type into the verify box)."""
+    return re.sub(r"\s+", "", value or "").upper()
+
+
 class Certificate(models.Model):
     # PROTECT: a student with certificates can't be deleted (deactivate instead), so /verify/ links keep working.
-    student = models.ForeignKey(User, on_delete=models.PROTECT, related_name="certificates")
+    # student is optional: certificates can also be issued by name to people who have no account yet.
+    student = models.ForeignKey(User, null=True, blank=True, on_delete=models.PROTECT, related_name="certificates")
+    student_name = models.CharField(max_length=150, blank=True,
+                                    help_text="Name printed on the certificate when there is no student account")
     course = models.ForeignKey(Course, null=True, blank=True, on_delete=models.SET_NULL, related_name="certificates")
+    course_name = models.CharField(max_length=200, blank=True,
+                                   help_text="Course name to print when the course is not on the LMS")
     title = models.CharField(max_length=200, default="Certificate of Completion")
     achievement = models.CharField(max_length=300, blank=True,
                                    help_text="e.g. 'successfully completed Robotics Level 1' or 'won 1st place in RoboRace'")
@@ -275,13 +288,47 @@ class Certificate(models.Model):
     issued_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name="certificates_issued")
     issued_on = models.DateField(default=timezone.localdate)
     code = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    # Human certificate number, printed on the certificate and used on the public /verify/ page: GNR-<year>-<seq>.
+    number = models.CharField(max_length=20, unique=True, editable=False)
 
     class Meta:
         ordering = ["-issued_on", "-id"]
 
     @property
     def short_code(self):
-        return str(self.code).split("-")[0].upper()
+        return self.number
+
+    @property
+    def recipient_name(self):
+        if self.student_id:
+            return self.student.get_full_name() or self.student.username
+        return self.student_name
+
+    @property
+    def course_label(self):
+        return self.course.title if self.course_id else self.course_name
+
+    @classmethod
+    def next_number(cls, year):
+        prefix = f"GNR-{year}-"
+        seqs = [int(m.group(2)) for n in cls.objects.filter(number__startswith=prefix).values_list("number", flat=True)
+                if (m := CERT_NUMBER_RE.match(n))]
+        return f"{prefix}{max(seqs, default=0) + 1:04d}"
+
+    def save(self, *args, **kwargs):
+        if self.number:
+            return super().save(*args, **kwargs)
+        from django.db import IntegrityError, transaction
+        year = self.issued_on.year if self.issued_on else timezone.localdate().year
+        for attempt in range(5):  # two staff issuing at the same moment: retry with the next free number
+            self.number = self.next_number(year)
+            try:
+                with transaction.atomic():
+                    return super().save(*args, **kwargs)
+            except IntegrityError:
+                if attempt == 4 or not Certificate.objects.filter(number=self.number).exists():
+                    raise
+                self.pk = None
 
     def __str__(self):
-        return f"{self.title} – {self.student}"
+        return f"{self.number} {self.title} – {self.recipient_name}"
