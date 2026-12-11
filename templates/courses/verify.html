@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% block title %}Verify my certificate{% endblock %}
+{% extends "base.html" %}{% load static %}{% block title %}Verify my certificate{% endblock %}
 {% block content %}<div class="row justify-content-center"><div class="col-md-7 col-lg-6"><div class="card p-4 p-md-5 text-center">
 {% if c %}<i class="bi bi-patch-check-fill display-3 text-success"></i><h3 class="mt-2">Genuine certificate</h3>
 <p class="text-muted mb-3">Issued by GNR Robotics. Check that these details match the printed certificate.</p>
@@ -14,9 +14,23 @@
 {% elif searched %}<i class="bi bi-x-octagon-fill display-3 text-danger"></i><h3 class="mt-2">Certificate not found</h3>
 <p class="text-muted">{% if searched != "link" %}No certificate with number <b>{{ searched }}</b>. {% endif %}Check the number printed on the certificate. A certificate that has been revoked will not be found.</p>
 {% else %}<i class="bi bi-award display-3" style="color:var(--red)"></i><h3 class="mt-2">Verify my certificate</h3>
-<p class="text-muted">Enter the certificate number printed on the certificate, for example GNR-2026-0001.</p>{% endif %}
+<p class="text-muted">Scan the QR code on the certificate, or type the certificate number printed on it, for example GNR-2026-0001.</p>{% endif %}
 <form method="get" action="{% url 'certificate_verify_lookup' %}" class="d-flex gap-2 mt-2" role="search">
  <label for="cert-number" class="visually-hidden">Certificate number</label>
  <input id="cert-number" class="form-control" name="number" placeholder="GNR-2026-0001" maxlength="30" required autocomplete="off">
  <button class="btn btn-primary text-nowrap">Verify</button></form>
+<div id="qr-scan" class="mt-3" data-jsqr="{% static 'vendor/jsqr/jsQR.min.js' %}">
+ <div class="text-muted small mb-2">or</div>
+ <div class="d-flex flex-wrap justify-content-center gap-2">
+  <button type="button" id="qr-start" class="btn btn-outline-primary"><i class="bi bi-qr-code-scan"></i> Scan QR code</button>
+  <label class="btn btn-outline-secondary mb-0"><i class="bi bi-image"></i> Upload a photo of the QR
+   <input type="file" id="qr-file" accept="image/*" class="visually-hidden"></label>
+ </div>
+ <div id="qr-panel" class="qr-panel mt-3" hidden>
+  <video id="qr-video" playsinline muted aria-label="Camera preview"></video>
+  <button type="button" id="qr-stop" class="btn btn-sm btn-light mt-2"><i class="bi bi-x-lg"></i> Stop camera</button>
+ </div>
+ <p id="qr-status" class="small mt-2 mb-0" role="status" aria-live="polite" hidden></p>
+</div>
 </div></div></div>{% endblock %}
+{% block scripts %}<script src="{% static 'js/verify-scan.js' %}" defer></script>{% endblock %}
