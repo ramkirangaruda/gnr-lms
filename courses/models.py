@@ -226,6 +226,9 @@ class Doubt(models.Model):
     is_resolved = models.BooleanField(default=False, db_index=True)
     has_staff_reply = models.BooleanField(default=False, db_index=True)
     me_too = models.ManyToManyField(User, blank=True, related_name="doubts_me_too")
+    # "New answer" badge: an instructor replied after the student last opened the doubt.
+    last_staff_reply_at = models.DateTimeField(null=True, blank=True)
+    student_seen_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -245,11 +248,21 @@ class Doubt(models.Model):
             return "resolved"
         return "answered" if self.has_staff_reply else "open"
 
+    @property
+    def has_new_answer(self):
+        return bool(self.last_staff_reply_at and (not self.student_seen_at or self.student_seen_at < self.last_staff_reply_at))
+
     def get_status_display(self):
         return {"resolved": "Resolved", "answered": "Answered", "open": "Waiting for answer"}[self.status]
 
     def __str__(self):
         return self.title
+
+
+def unread_answers(user):
+    """The student's doubts with an instructor reply they haven't opened yet."""
+    return user.doubts.filter(last_staff_reply_at__isnull=False).filter(
+        models.Q(student_seen_at__isnull=True) | models.Q(student_seen_at__lt=models.F("last_staff_reply_at")))
 
 
 class DoubtReply(models.Model):

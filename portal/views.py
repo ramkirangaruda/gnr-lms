@@ -9,7 +9,7 @@ from django.utils import timezone
 from accounts.forms import StyledMixin
 from accounts.models import School, User
 from accounts.permissions import staff_required, visible_students
-from courses.models import Certificate, Course, Doubt, Enrollment, QuizAttempt
+from courses.models import Certificate, Course, Doubt, Enrollment, QuizAttempt, unread_answers
 from courses.doubts import visible_doubts
 from courses.views import student_course_stats
 
@@ -74,7 +74,7 @@ def dashboard(request):
                    attempts=u.quiz_attempts.select_related("quiz", "quiz__course")[:5],
                    certificates=u.certificates.select_related("course")[:5],
                    open_doubts=u.doubts.filter(is_resolved=False).count(),
-                   answered_doubts=u.doubts.filter(is_resolved=False, has_staff_reply=True).count())
+                   answered_doubts=unread_answers(u).count())
         return render(request, "portal/dash_student.html", ctx)
 
     students = visible_students(u)

@@ -52,8 +52,8 @@
   {% if can_reply %}
   <div class="card p-3 p-lg-4 reply-box">
    <form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="reply">
-    {% for e in form.body.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
-    <textarea name="body" class="form-control mb-2" rows="3" placeholder="{% if user.is_staff_member %}Write an answer… use ``` around code{% else %}Add more details or reply to your instructor…{% endif %}" required></textarea>
+    {% if form.errors %}<div class="alert alert-danger py-2 small mb-2" role="alert">Your reply was not sent. {% for e in form.body.errors %}{{ e }} {% endfor %}{% for e in form.image.errors %}{{ e }} {% endfor %}{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
+    <textarea name="body" class="form-control mb-2" rows="3" placeholder="{% if user.is_staff_member %}Write an answer… use ``` around code{% else %}Add more details or reply to your instructor…{% endif %}" required>{{ form.body.value|default_if_none:"" }}</textarea>
     <div class="d-flex flex-wrap align-items-center gap-3">
      <label class="btn btn-sm btn-light mb-0"><i class="bi bi-image"></i> <span id="rimg">Photo</span><input type="file" name="image" accept="image/*" class="d-none" onchange="rimg.textContent=this.files[0]?this.files[0].name:'Photo'"></label>
      <div class="form-check mb-0"><input class="form-check-input" type="checkbox" name="mark_resolved" id="mr"><label class="form-check-label small" for="mr">{% if user.is_staff_member %}Mark as resolved{% else %}My doubt is solved{% endif %}</label></div>

@@ -273,6 +273,55 @@ class DoubtHubTests(TestCase):
         self.login("instructor1", "instructor123")
         self.assertEqual(self.client.get("/dashboard/").context["nav_doubts"], 1)
 
+    def test_new_answer_badge_clears_once_student_opens_it(self):
+        self.login(self.a.username)
+        d = self.ask()
+        self.login("instructor1", "instructor123")
+        self.client.post(f"/doubts/{d.pk}/", {"action": "reply", "body": "Use a separate 5V supply."})
+        self.login(self.a.username)
+        r = self.client.get("/dashboard/")
+        self.assertEqual((r.context["nav_doubts"], r.context["answered_doubts"]), (1, 1))
+        self.assertContains(self.client.get("/doubts/"), "New answer")
+        self.client.get(f"/doubts/{d.pk}/")  # student reads the answer
+        r = self.client.get("/dashboard/")
+        self.assertEqual((r.context["nav_doubts"], r.context["answered_doubts"]), (0, 0))
+        self.assertNotContains(self.client.get("/doubts/"), "New answer")
+        # reading doesn't bump the doubt in the lists; a later instructor reply shows up as new again
+        d.refresh_from_db()
+        self.login("instructor1", "instructor123")
+        self.client.post(f"/doubts/{d.pk}/", {"action": "reply", "body": "Did that help?"})
+        self.login(self.a.username)
+        self.assertEqual(self.client.get("/dashboard/").context["nav_doubts"], 1)
+        # a classmate opening it doesn't mark it as read for the owner
+        self.login(self.b.username)
+        self.client.get(f"/doubts/{d.pk}/")
+        self.login(self.a.username)
+        self.assertEqual(self.client.get("/dashboard/").context["nav_doubts"], 1)
+
+    def test_failed_reply_shows_why_and_keeps_the_text(self):
+        self.login(self.a.username)
+        d = self.ask()
+        self.login("instructor1", "instructor123")
+        bad = SimpleUploadedFile("wiring.png", b"not really an image", content_type="image/png")
+        r = self.client.post(f"/doubts/{d.pk}/", {"action": "reply", "body": "Check pin 9 wiring", "image": bad})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Your reply was not sent")
+        self.assertContains(r, "Upload a valid image")
+        self.assertContains(r, "Check pin 9 wiring</textarea>")
+        self.assertFalse(d.replies.exists())
+
+    def test_ask_without_topic_says_so(self):
+        self.login(self.a.username)
+        r = self.client.post("/doubts/ask/", {"course": self.course.pk, "title": "Servo jitters", "body": "Help"})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(Doubt.objects.exists())
+        self.assertContains(r, "This field is required.")
+
+    def test_old_course_ask_link_needs_login(self):
+        r = self.client.get(f"/courses/{self.course.slug}/ask/")
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("/login/", r["Location"])
+
 
 BUNNY = {"BUNNY_STREAM_LIBRARY_ID": "123456", "BUNNY_STREAM_API_KEY": "secret-api-key",
          "BUNNY_STREAM_TOKEN_KEY": "embed-token-key"}
