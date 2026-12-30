@@ -7,6 +7,7 @@ from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
 from accounts.forms import StyledMixin
 
@@ -117,6 +118,7 @@ def doubt_ask(request):
                                                       "lessons": form.fields["lesson"].queryset})
 
 
+@login_required
 def doubt_create(request, slug):
     """Old per-course URL – forwards to the ask page with the course pre-selected."""
     course = get_object_or_404(Course, slug=slug)
@@ -157,6 +159,7 @@ def doubt_detail(request, pk):
                                           image=form.cleaned_data["image"] or "")
                 if u.is_staff_member:
                     d.has_staff_reply = True
+                    d.last_staff_reply_at = timezone.now()
                 if form.cleaned_data["mark_resolved"]:
                     d.is_resolved = True
                 elif is_owner and d.is_resolved:
@@ -192,6 +195,10 @@ def doubt_detail(request, pk):
         elif action != "reply":
             raise PermissionDenied
 
+    new_answer = is_owner and d.has_new_answer
+    if new_answer:
+        # .update() so opening a doubt doesn't count as activity (updated_at orders the lists)
+        Doubt.objects.filter(pk=d.pk).update(student_seen_at=timezone.now())
     replies = d.replies.select_related("author")
     related = []
     if d.course_id:
